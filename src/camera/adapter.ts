@@ -81,12 +81,18 @@ export async function startCamera(options: StartOptions, deps: CameraDeps = {}):
   const debouncer = createDebouncer(options.debounce);
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) {
+    // Without a 2D context no frame can be read, so fail instead of idling in a rAF loop.
+    video.srcObject = null;
+    stopTracks();
+    throw new CameraError('error', 'A canvas could not be created to read camera frames.');
+  }
   let raf = 0;
   let stopped = false;
 
   const loop = () => {
     if (stopped) return;
-    if (ctx && video.videoWidth > 0) {
+    if (video.videoWidth > 0) {
       const w = 320;
       const h = Math.round((video.videoHeight / video.videoWidth) * w);
       canvas.width = w;

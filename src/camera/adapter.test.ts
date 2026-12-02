@@ -46,6 +46,26 @@ describe('startCamera failures (R2)', () => {
     expect(stop).toHaveBeenCalledTimes(2);
   });
 
+  it('fails and stops tracks, without scheduling frames, when the canvas has no 2d context', async () => {
+    const stop = vi.fn();
+    const stream = { getTracks: () => [{ stop }] } as unknown as MediaStream;
+    const video = { play: vi.fn().mockResolvedValue(undefined), srcObject: null } as unknown as HTMLVideoElement;
+    const raf = vi.fn();
+    vi.stubGlobal('requestAnimationFrame', raf);
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) });
+    try {
+      const deps = {
+        mediaDevices: { getUserMedia: vi.fn().mockResolvedValue(stream) },
+        loadDetector: async (): Promise<Detector> => ({ detect: () => [] }),
+      };
+      expect(await failure(startCamera({ video, onSignal: () => {} }, deps))).toBe('error');
+      expect(stop).toHaveBeenCalledTimes(1);
+      expect(raf).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('each failure kind has a distinct message', () => {
     const msgs = Object.values(FAILURE_MESSAGES);
     expect(new Set(msgs).size).toBe(msgs.length);
