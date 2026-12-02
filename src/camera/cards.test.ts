@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import { COMPONENT_IDS } from '../simulation/types';
-import { buildCardSvg, buildPrintSheet } from './cards';
+import { buildCardSvg, buildPrintSheet, SHEET_MM } from './cards';
 import { MARKER_IDS } from './markers';
 
 const require = createRequire(import.meta.url);
@@ -47,6 +47,24 @@ describe('printable cards (R6)', () => {
     }
     expect(sheet).toContain('not hardware-verified');
     expect(buildPrintSheet([])).toContain('Print instructions');
+  });
+});
+
+describe('print sheet size (R6)', () => {
+  const { cardWidth, cardHeight, gap, pageMargin } = SHEET_MM;
+  const gridWidth = 2 * cardWidth + gap;
+  const gridHeight = 2 * cardHeight + gap;
+  it.each([
+    ['A4', 210, 297],
+    ['Letter', 215.9, 279.4],
+  ])('a 2x2 grid fits %s at 100%% inside the page margin', (_name, w, h) => {
+    expect(gridWidth).toBeLessThanOrEqual(w - 2 * pageMargin);
+    expect(gridHeight).toBeLessThanOrEqual(h - 2 * pageMargin);
+  });
+  it('card files and the sheet use the same sizes', () => {
+    const sheet = readFileSync('public/cards/index.html', 'utf8');
+    expect(sheet).toContain(`repeat(2, ${cardWidth}mm)`);
+    expect(readFileSync('public/cards/api.svg', 'utf8')).toContain(`width="${cardWidth}mm" height="${cardHeight}mm"`);
   });
 });
 
