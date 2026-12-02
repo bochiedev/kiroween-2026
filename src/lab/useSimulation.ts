@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createState, DEFAULT_CONFIG, step } from '../simulation';
 import type { Command, ComponentId, SimState } from '../simulation';
 
@@ -31,13 +31,19 @@ export function useSimulation(): Simulation {
   const [state, setState] = useState<SimState>(createState);
   const [autoRun, setAutoRun] = useState(false);
 
+  // Read by the interval callback so a tick that fires between reset() and the next commit is dropped.
+  const autoRunRef = useRef(false);
+  autoRunRef.current = autoRun;
+
   const dispatch = useCallback((command: Command) => {
     setState((s) => step(s, command, DEFAULT_CONFIG));
   }, []);
 
   useEffect(() => {
     if (!autoRun) return;
-    const id = window.setInterval(() => dispatch({ type: 'TICK' }), AUTO_RUN_INTERVAL_MS);
+    const id = window.setInterval(() => {
+      if (autoRunRef.current) dispatch({ type: 'TICK' });
+    }, AUTO_RUN_INTERVAL_MS);
     return () => window.clearInterval(id);
   }, [autoRun, dispatch]);
 
@@ -55,8 +61,9 @@ export function useSimulation(): Simulation {
     tick: () => dispatch({ type: 'TICK' }),
     setAutoRun,
     reset: () => {
+      autoRunRef.current = false;
       setAutoRun(false);
-      setState(createState());
+      setState(() => createState());
     },
   };
 }

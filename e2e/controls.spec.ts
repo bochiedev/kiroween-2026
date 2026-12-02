@@ -18,3 +18,19 @@ test('controls work by keyboard and show visible focus', async ({ page }) => {
   await press(page, 'Reset lab');
   await expect(page.getByTestId('queue-empty')).toBeVisible();
 });
+
+test('reset stops Play and no stale tick changes the fresh lab', async ({ page }) => {
+  await page.goto('/lab?mode=digital');
+  await expect(page.getByRole('heading', { name: 'PaperFault Lab' })).toBeVisible();
+  await page.getByRole('button', { name: 'Send an order' }).click();
+  const play = page.getByRole('button', { name: 'Play' });
+  await play.click();
+  await expect(page.getByRole('button', { name: 'Pause' })).toHaveAttribute('aria-pressed', 'true');
+  await openSection(page, 'Manual controls');
+  await page.getByRole('button', { name: 'Reset lab' }).click();
+  await expect(page.getByTestId('queue-empty')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play' })).toHaveAttribute('aria-pressed', 'false');
+  await page.waitForTimeout(2500);
+  await expect(page.getByTestId('queue-empty')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play' })).toHaveAttribute('aria-pressed', 'false');
+});
