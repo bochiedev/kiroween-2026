@@ -66,6 +66,58 @@ describe('startCamera failures (R2)', () => {
     }
   });
 
+  describe('abort during start stops the camera (privacy)', () => {
+    const makeStream = () => {
+      const stop = vi.fn();
+      return { stop, stream: { getTracks: () => [{ stop }, { stop }] } as unknown as MediaStream };
+    };
+    const makeVideo = (play: () => Promise<void>) => ({ play, srcObject: null }) as unknown as HTMLVideoElement;
+
+    it('stops tracks when aborted while the detector is still loading', async () => {
+      const { stop, stream } = makeStream();
+      const controller = new AbortController();
+      let release!: (d: Detector) => void;
+      const loadDetector = () => new Promise<Detector>((resolve) => (release = resolve));
+      const deps = { mediaDevices: { getUserMedia: vi.fn().mockResolvedValue(stream) }, loadDetector };
+      const started = startCamera({ video: makeVideo(async () => {}), onSignal: () => {}, signal: controller.signal }, deps);
+      await vi.waitFor(() => expect(release).toBeTypeOf('function'));
+      controller.abort();
+      expect(stop).toHaveBeenCalledTimes(2);
+      release({ detect: () => [] });
+      expect(await failure(started)).toBe('error');
+      expect(stop.mock.calls.length).toBeGreaterThanOrEqual(2);
+    });
+
+    it('stops tracks when aborted while video.play() is pending', async () => {
+      const { stop, stream } = makeStream();
+      const controller = new AbortController();
+      let resolvePlay!: () => void;
+      const play = () => new Promise<void>((resolve) => (resolvePlay = resolve));
+      const deps = {
+        mediaDevices: { getUserMedia: vi.fn().mockResolvedValue(stream) },
+        loadDetector: async (): Promise<Detector> => ({ detect: () => [] }),
+      };
+      const started = startCamera({ video: makeVideo(play), onSignal: () => {}, signal: controller.signal }, deps);
+      await vi.waitFor(() => expect(resolvePlay).toBeTypeOf('function'));
+      controller.abort();
+      expect(stop).toHaveBeenCalledTimes(2);
+      resolvePlay();
+      expect(await failure(started)).toBe('error');
+    });
+
+    it('stops tracks when aborted while getUserMedia is pending', async () => {
+      const { stop, stream } = makeStream();
+      const controller = new AbortController();
+      let grant!: (s: MediaStream) => void;
+      const getUserMedia = vi.fn(() => new Promise<MediaStream>((resolve) => (grant = resolve)));
+      const started = startCamera({ video: makeVideo(async () => {}), onSignal: () => {}, signal: controller.signal }, { mediaDevices: { getUserMedia } });
+      controller.abort();
+      grant(stream);
+      expect(await failure(started)).toBe('error');
+      expect(stop).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it('each failure kind has a distinct message', () => {
     const msgs = Object.values(FAILURE_MESSAGES);
     expect(new Set(msgs).size).toBe(msgs.length);
