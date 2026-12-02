@@ -230,3 +230,7 @@ Result: **server starts and answers; Kiro client connection not verified.**
 | Hook scripts by hand | `sh scripts/kiro-post-task-check.sh` and `sh scripts/kiro-sim-check.sh` | Typecheck, 109 unit tests and 51 sim tests passed, exit 0 | Scripts YES, triggers NO |
 | Custom agents `simulation-reviewer`, `experience-qa` | Looked for them in the sub-agent list of this session | They are not available as invocable agents here. Not run | NO |
 | Manual review of `src/simulation/step.ts`, `apply.ts`, `types.ts` | Read the code against the `simulation-invariants` checklist. This was a human-style read by the main agent, not the `simulation-reviewer` agent | No defect found in the five invariants. Persist is guarded by the `persisted` set, retries are bounded by `maxAttempts`, parked orders are retained and requeued on DB recovery, and `applyEvent` is the only state mutation, so replay equals live state by construction. Untested edge noted: the queue going down while an order is in flight leaves it in flight until the queue returns (reads as intended, no test asserts it) | NO (not an agent run) |
+
+## Portal redesign (FEAT-001)
+- `.kiro/skills/portal-performance/SKILL.md` was not invoked as a skill. Its guidance (transform/opacity only, reduced motion, no new dependency) was applied by hand: manual.
+- Checks run locally: `npm run typecheck`, `npm run test:unit` (109 pass), `npm run build`, and Playwright `portal`, `a11y`, `responsive` specs (17 pass, Chromium only). Lighthouse was not re-run after the redesign.

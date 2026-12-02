@@ -22,3 +22,6 @@ Matches the shipped labels. `e2e/demo.spec.ts` follows these steps by keyboard a
 6. Activate **Start replay**, then **Replay next event** until the page shows `Replayed state matches live state.`, then **Exit replay**.
 
 The storyboard above stays a plan. The video has not been recorded.
+
+## Landing visuals (redesign)
+Open `/`: show the drifting starfield, nebula and spinning portal rings. Move the pointer for parallax. Click ENTER THE LAB for the 1.2 s warp and flash into the lab. With reduced motion on, the scene is static and the CTA opens the lab at once.

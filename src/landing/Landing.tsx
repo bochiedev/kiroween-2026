@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import './landing.css';
-import { Portal } from './Portal';
+import { Portal, Sky } from './Portal';
 import { isPlainClick, shouldAnimate, TRANSITION_MS } from './motion';
 
 const LAB_PATH = '/lab?mode=digital';
@@ -12,7 +12,30 @@ const warmLab = () => {
 export function Landing({ navigate }: { navigate: (to: string) => void }) {
   const [entering, setEntering] = useState(false);
   const timer = useRef<number | undefined>(undefined);
+  const root = useRef<HTMLElement>(null);
+  const raf = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  // Small pointer parallax: sets two CSS variables, layers move by transform only.
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!window.matchMedia('(pointer: fine)').matches) return;
+    const onMove = (e: PointerEvent) => {
+      if (raf.current) return;
+      raf.current = window.requestAnimationFrame(() => {
+        raf.current = 0;
+        el.style.setProperty('--px', (e.clientX / window.innerWidth - 0.5).toFixed(3));
+        el.style.setProperty('--py', (e.clientY / window.innerHeight - 0.5).toFixed(3));
+      });
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.cancelAnimationFrame(raf.current);
+    };
+  }, []);
 
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     if (!isPlainClick(e)) return; // let the browser open a new tab or window
@@ -29,7 +52,8 @@ export function Landing({ navigate }: { navigate: (to: string) => void }) {
   };
 
   return (
-    <main className={entering ? 'landing portal-entering' : 'landing'} data-entering={entering}>
+    <main ref={root} className={entering ? 'landing portal-entering warp-active' : 'landing'} data-entering={entering}>
+      <Sky />
       <Portal />
       <div className="landing-copy">
         <h1>PaperFault: Learn by Breaking</h1>
