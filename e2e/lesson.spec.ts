@@ -63,7 +63,11 @@ test('full lesson by keyboard only: healthy, DB down, queued retry, restore, exa
   await press(page, 'Start replay');
   await expect(page.getByTestId('replay-status')).toContainText('Replay position 0 of');
   await expect(page.getByTestId('timeline-empty')).toBeVisible();
-  const total = Number(/of (\d+)/.exec((await page.getByTestId('replay-status').textContent()) ?? '')![1]);
+  await expect(page.getByTestId('replay-status')).toHaveText(/Replay position 0 of \d+/);
+  const statusText = (await page.getByTestId('replay-status').textContent()) ?? '';
+  const match = /of (\d+)/.exec(statusText);
+  expect(match, `replay status should contain "of <total>", got: "${statusText}"`).not.toBeNull();
+  const total = Number(match?.[1]);
   for (let i = 1; i <= total; i++) {
     await press(page, 'Replay next event');
     await expect(page.getByTestId('replay-status')).toContainText(`Replay position ${i} of ${total}`);
