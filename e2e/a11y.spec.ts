@@ -24,6 +24,7 @@ test('axe: /lab?mode=digital has no WCAG 2.1 A/AA violations', async ({ page }) 
 
 test('axe: /lab?mode=digital after Database down has no violations', async ({ page }) => {
   await openLab(page);
+  await page.getByText('Manual controls').click();
   await page.getByRole('button', { name: 'Take Database down' }).click();
   expect(await scan(page, '/lab?mode=digital (db down)')).toEqual([]);
 });

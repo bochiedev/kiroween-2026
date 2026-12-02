@@ -6,8 +6,8 @@ import type { Simulation } from './useSimulation';
 export function ControlPanel({ sim, disabled }: { sim: Simulation; disabled: boolean }) {
   const { state } = sim;
   return (
-    <section aria-labelledby="controls-h" className="panel">
-      <h2 id="controls-h">Controls</h2>
+    <details className="panel manual">
+      <summary>Manual controls</summary>
       {disabled && <p className="note">Controls are paused while you replay the log.</p>}
       <div className="row">
         <button type="button" disabled={disabled} onClick={sim.submitOrder}>
@@ -37,13 +37,10 @@ export function ControlPanel({ sim, disabled }: { sim: Simulation; disabled: boo
         <button type="button" disabled={disabled} onClick={sim.tick}>
           Advance one tick
         </button>
-        <button type="button" disabled={disabled} aria-pressed={sim.autoRun} onClick={() => sim.setAutoRun(!sim.autoRun)}>
-          {sim.autoRun ? 'Pause auto-run' : 'Start auto-run'}
-        </button>
         <button type="button" disabled={disabled} onClick={sim.reset}>
           Reset lab
         </button>
       </div>
-    </section>
+    </details>
   );
 }

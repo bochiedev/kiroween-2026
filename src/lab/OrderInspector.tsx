@@ -9,8 +9,8 @@ export function OrderInspector({ state }: { state: SimState }) {
   const selected = ids.includes(chosen) ? chosen : ids[0];
   const order = selected ? state.orders[selected] : undefined;
   return (
-    <section aria-labelledby="inspect-h" className="panel">
-      <h2 id="inspect-h">Order inspector</h2>
+    <section aria-labelledby="inspect-h" className="sub">
+      <h3 id="inspect-h">Order inspector</h3>
       {order === undefined ? (
         <p>No orders yet. Submit one.</p>
       ) : (

@@ -234,3 +234,7 @@ Result: **server starts and answers; Kiro client connection not verified.**
 ## Portal redesign (FEAT-001)
 - `.kiro/skills/portal-performance/SKILL.md` was not invoked as a skill. Its guidance (transform/opacity only, reduced motion, no new dependency) was applied by hand: manual.
 - Checks run locally: `npm run typecheck`, `npm run test:unit` (109 pass), `npm run build`, and Playwright `portal`, `a11y`, `responsive` specs (17 pass, Chromium only). Lighthouse was not re-run after the redesign.
+
+## Lab mission redesign (FEAT-002)
+- `.kiro/skills/judge-demo-qa/SKILL.md` and `portal-performance/SKILL.md` were not invoked as skills. Their guidance was applied by hand: manual.
+- Checks run locally: `npm run typecheck`, `npm run test:unit` (112 pass), `npm run test:sim` (51 pass), `npm run build`, and `npm run test:e2e` (27 pass, Chromium only). Lighthouse was not re-run after the redesign.

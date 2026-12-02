@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createState, DEFAULT_CONFIG, step } from '../simulation';
 import type { Command } from '../simulation';
-import { currentStepIndex, lessonSteps } from './lesson';
+import { currentStepIndex, lessonRecap, lessonSteps } from './lesson';
 
 const run = (...cmds: Command[]) => cmds.reduce((s, c) => step(s, c, DEFAULT_CONFIG), createState());
 const TICK: Command = { type: 'TICK' };
@@ -48,5 +48,30 @@ describe('lessonSteps', () => {
     const s = run(submit('order-1'), TICK, TICK, db(false), submit('order-2'), TICK, TICK, db(true), TICK, TICK, TICK, TICK, submit('order-2'));
     expect(done(s)[4]).toBe(true);
     expect(s.events.some((e) => e.type === 'DUPLICATE_SUPPRESSED')).toBe(true);
+  });
+
+  it('picks one primary action per step from simulator state', () => {
+    const action = (s: ReturnType<typeof run>) => lessonSteps(s)[currentStepIndex(lessonSteps(s))].action.id;
+    expect(action(createState())).toBe('submit');
+    expect(action(run(submit('order-1')))).toBe('tick');
+    expect(action(run(submit('order-1'), TICK, TICK))).toBe('break-database');
+    expect(action(run(submit('order-1'), TICK, TICK, db(false)))).toBe('submit');
+    expect(action(run(submit('order-1'), TICK, TICK, db(false), submit('order-2'), TICK, TICK))).toBe('restore-database');
+    expect(action(run(submit('order-1'), TICK, TICK, db(false), submit('order-2'), TICK, TICK, db(true)))).toBe('tick');
+  });
+});
+
+describe('lessonRecap', () => {
+  it('is all zero for an empty lab', () => {
+    expect(lessonRecap(createState())).toEqual({ ordersCompleted: 0, retriesScheduled: 0, duplicatesIgnored: 0 });
+  });
+
+  it('counts completed orders, retries and ignored duplicates from events', () => {
+    const s = run(submit('order-1'), TICK, TICK, db(false), submit('order-2'), TICK, TICK, db(true), TICK, TICK, TICK, TICK, submit('order-2'));
+    const r = lessonRecap(s);
+    expect(r.ordersCompleted).toBe(2);
+    expect(r.duplicatesIgnored).toBe(1);
+    expect(r.retriesScheduled).toBe(s.events.filter((e) => e.type === 'ORDER_RETRY_SCHEDULED').length);
+    expect(r.retriesScheduled).toBeGreaterThan(0);
   });
 });

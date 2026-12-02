@@ -25,3 +25,8 @@ export async function openLab(page: Page): Promise<void> {
   await page.goto('/lab?mode=digital');
   await page.getByRole('heading', { name: 'PaperFault Lab' }).waitFor();
 }
+
+/** Opens a native details section by keyboard (Tab to its summary, then Enter). */
+export async function openSection(page: Page, name: 'Manual controls' | 'Details and replay'): Promise<void> {
+  await press(page, name);
+}
