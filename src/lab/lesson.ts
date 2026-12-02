@@ -48,6 +48,15 @@ export function lessonSteps(state: SimState): LessonStep[] {
   const dbWentDown = state.events.some((e) => e.type === 'COMPONENT_DOWN' && e.component === 'database');
   const persistedEvents = count('ORDER_PERSISTED');
 
+  // The recovered order is the last order that completed after at least one failed persist.
+  // The final step needs a duplicate of that order suppressed after its completion, so an earlier
+  // resubmit (for example from Manual controls during the outage) cannot finish the lesson.
+  const failedPersist = new Set(state.events.filter((e) => e.type === 'PERSIST_FAILED').map((e) => e.orderId));
+  const recoveredCompletion = [...state.events].reverse().find((e) => e.type === 'ORDER_COMPLETED' && failedPersist.has(e.orderId));
+  const duplicateAfterRecovery =
+    recoveredCompletion !== undefined &&
+    state.events.some((e) => e.type === 'DUPLICATE_SUPPRESSED' && e.orderId === recoveredCompletion.orderId && e.seq > recoveredCompletion.seq);
+
   const healthy = facts.completedCount > 0;
   const dbDown = healthy && dbWentDown;
   const queuedRetry = dbDown && facts.persistFailureCount > 0;
@@ -56,7 +65,7 @@ export function lessonSteps(state: SimState): LessonStep[] {
     restore &&
     facts.recovered &&
     facts.completedCount >= 2 &&
-    facts.duplicateSuppressedCount > 0 &&
+    duplicateAfterRecovery &&
     persistedEvents === facts.completedCount &&
     Object.keys(state.persisted).length === facts.completedCount;
 

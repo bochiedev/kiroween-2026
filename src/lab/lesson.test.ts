@@ -90,3 +90,34 @@ describe('lessonRecap', () => {
     expect(r.retriesScheduled).toBeGreaterThan(0);
   });
 });
+
+describe('final step needs a duplicate after recovery', () => {
+  const outage = [submit('order-1'), TICK, TICK, db(false), submit('order-2'), TICK, TICK, db(true)];
+  const drain = [TICK, TICK, TICK, TICK, TICK, TICK];
+
+  it('is not done by a resubmit made while the Database was down', () => {
+    const s = run(submit('order-1'), TICK, TICK, db(false), submit('order-2'), submit('order-2'), TICK, TICK, db(true), ...drain);
+    expect(lessonSteps(s)[4].done).toBe(false);
+    expect(lessonSteps(s)[4].action.id).toBe('resubmit');
+  });
+
+  it('is not done by a resubmit made after restore but before the queue drains', () => {
+    const s = run(...outage, submit('order-2'), ...drain);
+    expect(lessonSteps(s)[4].done).toBe(false);
+  });
+
+  it('is done by resubmitting the recovered order after the queue drains', () => {
+    const s = run(...outage, ...drain, submit('order-2'));
+    expect(lessonSteps(s)[4].done).toBe(true);
+  });
+
+  it('is not done by a duplicate of an order that was never retried', () => {
+    const s = run(...outage, ...drain, submit('order-1'));
+    expect(lessonSteps(s)[4].done).toBe(false);
+  });
+
+  it('is still done in the normal path with an earlier unrelated duplicate', () => {
+    const s = run(submit('order-1'), TICK, TICK, submit('order-1'), db(false), submit('order-2'), TICK, TICK, db(true), ...drain, submit('order-2'));
+    expect(lessonSteps(s)[4].done).toBe(true);
+  });
+});
