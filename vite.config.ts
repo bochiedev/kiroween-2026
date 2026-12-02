@@ -1,5 +1,14 @@
 import { defineConfig, type Plugin } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { readFileSync } from 'node:fs';
+
+/** `vite preview` sends the same headers as vercel.json, so E2E runs under the production CSP. */
+function vercelHeaders(): Record<string, string> {
+  const config = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8')) as {
+    headers: { headers: { key: string; value: string }[] }[];
+  };
+  return Object.fromEntries(config.headers.flatMap((rule) => rule.headers.map((h) => [h.key, h.value])));
+}
 
 /**
  * js-aruco2 is CommonJS that publishes through `this.AR` and `this.CV`. A bundler turns the
@@ -22,5 +31,6 @@ function jsAruco2Exports(): Plugin {
 
 export default defineConfig({
   plugins: [jsAruco2Exports(), react()],
+  preview: { headers: vercelHeaders() },
   test: { environment: 'node', include: ['src/**/*.test.ts', 'tests/**/*.test.ts'] },
 });

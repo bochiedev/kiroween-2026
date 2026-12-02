@@ -101,7 +101,7 @@ for (const c of cases) {
     await page.getByRole('button', { name: 'Start camera' }).click();
     await expect(page.getByRole('status').filter({ hasText: c.text })).toBeVisible();
     // The rest of the lab still works.
-    await page.getByRole('button', { name: 'Submit order' }).click();
+    await page.getByRole('button', { name: 'Send an order' }).click();
     await expect(page.getByLabel('Queue contents')).toContainText('order-1');
     await page.getByRole('link', { name: 'Continue in the Digital Lab' }).click();
     await expect(page).toHaveURL(/mode=digital/);

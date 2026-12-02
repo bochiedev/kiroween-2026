@@ -20,12 +20,15 @@ export default function CameraPanel({ onCommand }: { onCommand: (command: Comman
   const aliveRef = useRef(true);
   // Bumped on every start and stop. A start that resolves under an older id is torn down.
   const startIdRef = useRef(0);
+  // Aborts the in-flight start so tracks acquired before startCamera() resolves are still stopped.
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     aliveRef.current = true;
     return () => {
       aliveRef.current = false;
       startIdRef.current += 1;
+      abortRef.current?.abort();
       sessionRef.current?.stop();
       sessionRef.current = null;
     };
@@ -33,6 +36,7 @@ export default function CameraPanel({ onCommand }: { onCommand: (command: Comman
 
   const stop = () => {
     startIdRef.current += 1;
+    abortRef.current?.abort();
     sessionRef.current?.stop();
     sessionRef.current = null;
     setStatus({ kind: 'idle' });
@@ -41,6 +45,9 @@ export default function CameraPanel({ onCommand }: { onCommand: (command: Comman
   const start = async () => {
     if (!videoRef.current) return;
     const id = ++startIdRef.current;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     const current = () => aliveRef.current && startIdRef.current === id;
     setStatus({ kind: 'starting' });
     try {
@@ -48,6 +55,7 @@ export default function CameraPanel({ onCommand }: { onCommand: (command: Comman
       const map = createSignalMapper();
       const session = await startCamera({
         video: videoRef.current,
+        signal: controller.signal,
         onSignal: (signal) => {
           if (!current()) return;
           const command = map(signal);

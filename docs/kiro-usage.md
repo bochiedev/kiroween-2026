@@ -230,3 +230,25 @@ Result: **server starts and answers; Kiro client connection not verified.**
 | Hook scripts by hand | `sh scripts/kiro-post-task-check.sh` and `sh scripts/kiro-sim-check.sh` | Typecheck, 109 unit tests and 51 sim tests passed, exit 0 | Scripts YES, triggers NO |
 | Custom agents `simulation-reviewer`, `experience-qa` | Looked for them in the sub-agent list of this session | They are not available as invocable agents here. Not run | NO |
 | Manual review of `src/simulation/step.ts`, `apply.ts`, `types.ts` | Read the code against the `simulation-invariants` checklist. This was a human-style read by the main agent, not the `simulation-reviewer` agent | No defect found in the five invariants. Persist is guarded by the `persisted` set, retries are bounded by `maxAttempts`, parked orders are retained and requeued on DB recovery, and `applyEvent` is the only state mutation, so replay equals live state by construction. Untested edge noted: the queue going down while an order is in flight leaves it in flight until the queue returns (reads as intended, no test asserts it) | NO (not an agent run) |
+
+## Portal redesign (FEAT-001)
+- `.kiro/skills/portal-performance/SKILL.md` was not invoked as a skill. Its guidance (transform/opacity only, reduced motion, no new dependency) was applied by hand: manual.
+- Checks run locally: `npm run typecheck`, `npm run test:unit` (109 pass), `npm run build`, and Playwright `portal`, `a11y`, `responsive` specs (17 pass, Chromium only). Lighthouse was not re-run after the redesign.
+
+## Lab mission redesign (FEAT-002)
+- `.kiro/skills/judge-demo-qa/SKILL.md` and `portal-performance/SKILL.md` were not invoked as skills. Their guidance was applied by hand: manual.
+- Checks run locally: `npm run typecheck`, `npm run test:unit` (112 pass), `npm run test:sim` (51 pass), `npm run build`, and `npm run test:e2e` (27 pass, Chromium only). Lighthouse was not re-run after the redesign.
+
+## PR review fixes (2026-12-02)
+- Checks run locally, Chromium only: `npm run typecheck`, `npm run test:unit` (127 pass), `npm run test:sim` (52 pass, includes the six fast-check properties), `npm run build`, `npm run test:e2e` (31 pass on three runs). One earlier full E2E run had one failure in `camera.spec.ts` (synthetic camera, card removed and restored); it passed in four reruns of that file and in three later full runs. The cause was not found, so treat that spec as possibly flaky.
+- CSP: the built `dist/index.html` contains no inline script (only `<script type="module" src>`, a `modulepreload` link and a stylesheet link), so the claimed inline modulepreload polyfill is not present with Vite 8 and no `build.modulePreload` change was made. `vite preview` now sends the headers from `vercel.json`, and `e2e/csp.spec.ts` loaded `/` and `/lab?mode=digital` in Chromium under the new CSP (adds `script-src 'self'`, `frame-ancestors 'none'`, `base-uri`, `object-src`, `form-action`) with zero `securitypolicyviolation` events and no CSP console messages. The camera-start path under the CSP and the Vercel deployment itself were not re-tested. Note `frame-ancestors` is only effective as an HTTP header, which is how `vercel.json` sends it.
+- Print sheet: cards are now 90 mm by 112.5 mm, so a 2x2 grid with an 8 mm gap is 188 mm by 233 mm inside a 10 mm `@page` margin. The unit test checks this against A4 and Letter dimensions. Not printed on paper, and marker detection from a printed card remains not hardware-verified.
+- Node 20 for `npm run cards`: `tsx` added; run only on Node v22.23.4 here (Node 20 not installed).
+- Lighthouse after the redesign (2026-12-02): `lighthouse@13.6.0` via `npx -y`, `CHROME_PATH` set to Playwright's `chromium_headless_shell-1255` binary, flags `--headless --no-sandbox --disable-gpu --disable-dev-shm-usage`, default mobile emulation, categories performance, accessibility, best-practices, seo, target `vite preview` of the current build (with the CSP headers) on 127.0.0.1:4173. One run per page, Linux x86_64 sandbox, Node v22.23.4. No repeats, so no variance estimate.
+
+| URL | Performance | Accessibility | Best practices | SEO | LCP | CLS | FCP | TBT |
+|---|---|---|---|---|---|---|---|---|
+| `/` | 100 | 100 | 100 | 100 | 0.8 s | 0 | 0.8 s | 50 ms |
+| `/lab?mode=digital` | 98 | 100 | 100 | 100 | 2.3 s | 0.019 | 0.8 s | 0 ms |
+
+- Manual visual check of the 1.2 s warp: not done, unverified.

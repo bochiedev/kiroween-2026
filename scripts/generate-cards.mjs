@@ -1,5 +1,5 @@
 // Generates public/cards/*.svg and public/cards/index.html from the js-aruco2 ARUCO dictionary.
-// Run: npm run cards   (Node 22.18+ strips the TypeScript types natively.)
+// Run: npm run cards   (tsx runs the TypeScript imports, so Node 20+ works.)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';

@@ -52,3 +52,5 @@ interface SimState {
   5. attempts never exceed `maxAttempts`
   6. after the database is up and enough ticks pass, every accepted order is completed
 - Any counterexample seed found is recorded in `docs/kiro-usage.md`.
+
+Note: `ORDER_REQUEUED` carries the attempts value to store. Database recovery requeues parked orders with `attempts: 0` on purpose (a new retry budget after the outage, per requirements R5.1), while the worker-down requeue keeps the order's current attempts. Retries stay bounded because each budget is at most `maxAttempts` and an order that exhausts it parks again.

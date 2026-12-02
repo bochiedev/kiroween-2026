@@ -26,6 +26,8 @@ export interface StartOptions {
   video: HTMLVideoElement;
   onSignal: (signal: Signal) => void;
   debounce?: DebouncerOptions;
+  /** Aborting at any point during start stops every acquired track and rejects the start. */
+  signal?: AbortSignal;
 }
 
 async function loadArucoDetector(): Promise<Detector> {
@@ -58,6 +60,14 @@ export async function startCamera(options: StartOptions, deps: CameraDeps = {}):
     throw new CameraError(classifyCameraError(err), err instanceof Error ? err.message : 'getUserMedia failed');
   }
   const stopTracks = () => stream.getTracks().forEach((t) => t.stop());
+  const { signal } = options;
+  // Stop the tracks the moment the caller aborts, even while the detector or video.play() is still pending.
+  signal?.addEventListener('abort', stopTracks, { once: true });
+  const cancelled = () => new CameraError('error', 'The camera start was cancelled.');
+  if (signal?.aborted) {
+    stopTracks();
+    throw cancelled();
+  }
 
   let detector: Detector;
   try {
@@ -65,6 +75,10 @@ export async function startCamera(options: StartOptions, deps: CameraDeps = {}):
   } catch (err) {
     stopTracks();
     throw err instanceof CameraError ? err : new CameraError('error', 'The marker detection library did not load.');
+  }
+  if (signal?.aborted) {
+    stopTracks();
+    throw cancelled();
   }
 
   const { video, onSignal } = options;
@@ -77,16 +91,27 @@ export async function startCamera(options: StartOptions, deps: CameraDeps = {}):
     stopTracks();
     throw new CameraError('error', 'The video preview could not start.');
   }
+  if (signal?.aborted) {
+    video.srcObject = null;
+    stopTracks();
+    throw cancelled();
+  }
 
   const debouncer = createDebouncer(options.debounce);
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) {
+    // Without a 2D context no frame can be read, so fail instead of idling in a rAF loop.
+    video.srcObject = null;
+    stopTracks();
+    throw new CameraError('error', 'A canvas could not be created to read camera frames.');
+  }
   let raf = 0;
   let stopped = false;
 
   const loop = () => {
     if (stopped) return;
-    if (ctx && video.videoWidth > 0) {
+    if (video.videoWidth > 0) {
       const w = 320;
       const h = Math.round((video.videoHeight / video.videoWidth) * w);
       canvas.width = w;
@@ -102,6 +127,7 @@ export async function startCamera(options: StartOptions, deps: CameraDeps = {}):
   return {
     stream,
     stop() {
+      signal?.removeEventListener('abort', stopTracks);
       stopped = true;
       cancelAnimationFrame(raf);
       stopTracks();

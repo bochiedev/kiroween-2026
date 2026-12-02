@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { press } from './helpers';
+import { openSection, press } from './helpers';
 
 // Follows docs/demo-plan.md "Runnable script" from the landing page, keyboard only.
 test('demo path: landing, ENTER THE LAB, order, DB down, retry, restore, exactly once, replay', async ({ page }) => {
@@ -9,6 +9,8 @@ test('demo path: landing, ENTER THE LAB, order, DB down, retry, restore, exactly
   await page.waitForURL('**/lab?mode=digital');
   await page.getByRole('heading', { name: 'PaperFault Lab' }).waitFor();
 
+  await openSection(page, 'Manual controls');
+  await openSection(page, 'Details and replay');
   await press(page, 'Take Database down');
   await press(page, 'Submit order');
   await press(page, 'Advance one tick');

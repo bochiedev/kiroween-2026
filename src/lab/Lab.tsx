@@ -4,7 +4,7 @@ import { ArchitectureView } from './ArchitectureView';
 import { ControlPanel } from './ControlPanel';
 import { announcement } from './announce';
 import { LiveRegion } from './LiveRegion';
-import { LessonPanel } from './LessonPanel';
+import { MissionPanel } from './MissionPanel';
 import { OrderInspector } from './OrderInspector';
 import { ReplayControls } from './ReplayControls';
 import { replayPositions, stateAtPosition, statesMatch } from './replayView';
@@ -33,30 +33,31 @@ export default function Lab({ mode }: { mode: 'digital' | 'physical' }) {
             <CameraPanel onCommand={sim.dispatch} />
           </Suspense>
         )}
-        <p>Tick {view.tick}.</p>
-        <div className="grid">
-          <LessonPanel state={sim.state} />
-          <ControlPanel sim={sim} disabled={replaying} />
+        <p className="tick-line">Tick {view.tick}.</p>
+        <div className="stage">
+          <MissionPanel sim={sim} disabled={replaying} />
           <ArchitectureView state={view} />
-          <section aria-labelledby="timeline-h" className="panel">
-            <h2 id="timeline-h">Timeline</h2>
-            <ReplayControls
-              active={replaying}
-              cursor={at}
-              last={positions.length - 1}
-              matchesLive={replaying && at === positions.length - 1 ? statesMatch(view, sim.state) : null}
-              onStart={() => {
-                sim.setAutoRun(false);
-                setCursor(0);
-              }}
-              onPrev={() => setCursor(Math.max(0, at - 1))}
-              onNext={() => setCursor(Math.min(positions.length - 1, at + 1))}
-              onExit={() => setCursor(null)}
-            />
-            <Timeline state={view} />
-          </section>
-          <OrderInspector state={view} />
         </div>
+        <ControlPanel sim={sim} disabled={replaying} />
+        <details className="panel details">
+          <summary>Details and replay</summary>
+          <h2 id="timeline-h">Timeline</h2>
+          <ReplayControls
+            active={replaying}
+            cursor={at}
+            last={positions.length - 1}
+            matchesLive={replaying && at === positions.length - 1 ? statesMatch(view, sim.state) : null}
+            onStart={() => {
+              sim.setAutoRun(false);
+              setCursor(0);
+            }}
+            onPrev={() => setCursor(Math.max(0, at - 1))}
+            onNext={() => setCursor(Math.min(positions.length - 1, at + 1))}
+            onExit={() => setCursor(null)}
+          />
+          <Timeline state={view} />
+          <OrderInspector state={view} />
+        </details>
       </main>
     </div>
   );

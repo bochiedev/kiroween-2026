@@ -11,6 +11,9 @@ export interface CardSource {
   markerSvg: string;
 }
 
+/** Card and grid size in mm. Two columns and two rows must fit the printable area of A4 and Letter at 100% scale. */
+export const SHEET_MM = { cardWidth: 90, cardHeight: 112.5, gap: 8, pageMargin: 10 };
+
 const escapeXml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** A card: the library-generated marker with the component label and marker id underneath. */
@@ -18,7 +21,7 @@ export function buildCardSvg(card: CardSource): string {
   // Place the generated marker (square, with its own white quiet zone) as a nested <svg>.
   const nested = card.markerSvg.replace('<svg xmlns="http://www.w3.org/2000/svg"', '<svg x="10" y="10" width="100" height="100"');
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 150" width="120mm" height="150mm" role="img" aria-label="${escapeXml(card.label)} marker card">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 150" width="${SHEET_MM.cardWidth}mm" height="${SHEET_MM.cardHeight}mm" role="img" aria-label="${escapeXml(card.label)} marker card">` +
     `<rect width="120" height="150" fill="white" stroke="#444" stroke-width="0.5"/>` +
     nested +
     `<text x="60" y="130" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="black">${escapeXml(card.label)}</text>` +
@@ -49,11 +52,12 @@ export function buildPrintSheet(cards: CardSource[]): string {
 <title>PaperFault marker cards</title>
 <style>
 body { font-family: system-ui, sans-serif; margin: 1.5rem; color: #111; }
-.cards { display: grid; grid-template-columns: repeat(2, 120mm); gap: 8mm; }
+.cards { display: grid; grid-template-columns: repeat(2, ${SHEET_MM.cardWidth}mm); gap: ${SHEET_MM.gap}mm; }
 figure { margin: 0; break-inside: avoid; }
-img { width: 120mm; height: 150mm; display: block; }
+img { width: ${SHEET_MM.cardWidth}mm; height: ${SHEET_MM.cardHeight}mm; display: block; }
 figcaption { position: absolute; width: 1px; height: 1px; overflow: hidden; }
-@media print { .instructions { display: none; } }
+@page { margin: ${SHEET_MM.pageMargin}mm; }
+@media print { body { margin: 0; } .instructions { display: none; } }
 </style>
 </head>
 <body>

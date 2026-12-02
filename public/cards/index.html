@@ -6,11 +6,12 @@
 <title>PaperFault marker cards</title>
 <style>
 body { font-family: system-ui, sans-serif; margin: 1.5rem; color: #111; }
-.cards { display: grid; grid-template-columns: repeat(2, 120mm); gap: 8mm; }
+.cards { display: grid; grid-template-columns: repeat(2, 90mm); gap: 8mm; }
 figure { margin: 0; break-inside: avoid; }
-img { width: 120mm; height: 150mm; display: block; }
+img { width: 90mm; height: 112.5mm; display: block; }
 figcaption { position: absolute; width: 1px; height: 1px; overflow: hidden; }
-@media print { .instructions { display: none; } }
+@page { margin: 10mm; }
+@media print { body { margin: 0; } .instructions { display: none; } }
 </style>
 </head>
 <body>

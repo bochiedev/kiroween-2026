@@ -26,6 +26,19 @@ describe('recovery and exactly-once (R5)', () => {
     expect(s.queue).toEqual([]);
   });
 
+  it('gives a requeued parked order a fresh retry budget by design, and stays bounded if the database fails again', () => {
+    // Spec: requirements.md R5.1 "attempts reset to 0" on database recovery. Worker-down requeue keeps attempts instead.
+    let s = run([setC('database', false), submit('a'), ...ticks(30)], cfg);
+    expect(s.orders.a.status).toBe('parked');
+    expect(s.orders.a.attempts).toBe(cfg.maxAttempts);
+    s = run([setC('database', true), setC('database', false)], cfg, s);
+    expect(s.orders.a.attempts).toBe(0);
+    s = run(ticks(30), cfg, s);
+    expect(s.orders.a.status).toBe('parked');
+    expect(s.orders.a.attempts).toBe(cfg.maxAttempts);
+    expect(types(s, 'a').filter((t) => t === 'ORDER_PARKED')).toHaveLength(2);
+  });
+
   it('suppresses a duplicate submit after completion without changing persisted data', () => {
     const done = run([submit('o1'), ...ticks(2)], cfg);
     const again = run([submit('o1'), ...ticks(3)], cfg, done);

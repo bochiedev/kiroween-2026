@@ -7,6 +7,8 @@ test('landing has one h1, one main and an ENTER THE LAB link to the lab', async 
   const cta = page.getByRole('link', { name: 'ENTER THE LAB' });
   await expect(cta).toHaveAttribute('href', '/lab?mode=digital');
   await expect(page.locator('svg.portal')).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.getByTestId('sky')).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.locator('.portal-wrap')).toHaveAttribute('aria-hidden', 'true');
   const h = (await cta.boundingBox())!.height;
   expect(h).toBeGreaterThanOrEqual(44);
 });
@@ -16,7 +18,7 @@ test('CTA plays one transition of 1000 to 1500 ms, then opens the lab', async ({
   const cta = page.getByRole('link', { name: 'ENTER THE LAB' });
   const start = Date.now();
   await cta.click();
-  await expect(page.locator('main.portal-entering')).toHaveCount(1);
+  await expect(page.locator('main.portal-entering.warp-active')).toHaveCount(1);
   await expect(page).toHaveURL(/\/lab\?mode=digital$/);
   const elapsed = Date.now() - start;
   await page.getByRole('heading', { name: 'PaperFault Lab' }).waitFor();

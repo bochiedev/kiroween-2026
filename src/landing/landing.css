@@ -5,24 +5,78 @@
   --orange: #ff7518;
   --cyan: #49f5e8;
   --text: #f4f1ff;
+  --enter-ms: 1200ms;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; line-height: 1.5; }
-.landing { min-height: 100vh; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1rem; text-align: center; background: radial-gradient(circle at 50% 30%, var(--panel), var(--bg) 70%); }
-.portal { width: min(70vw, 20rem); height: auto; flex: none; transform-origin: center; }
+.landing { --px: 0; --py: 0; position: relative; isolation: isolate; min-height: 100vh; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1rem; text-align: center; background: radial-gradient(circle at 50% 30%, var(--panel), var(--bg) 70%); }
+
+/* Sky: nebula, three star layers (parallax wrapper + drift child), warp streaks, flash */
+.sky { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.nebula { position: absolute; width: 90vmax; height: 90vmax; border-radius: 50%; filter: blur(40px); opacity: .5; will-change: transform; animation: nebula-drift 60s ease-in-out infinite alternate; }
+.nebula-a { left: -35vmax; top: -40vmax; background: radial-gradient(circle, rgba(139,92,246,.55), transparent 65%); }
+.nebula-b { right: -40vmax; bottom: -45vmax; background: radial-gradient(circle, rgba(73,245,232,.28), rgba(255,117,24,.14) 45%, transparent 68%); animation-duration: 80s; animation-direction: alternate-reverse; }
+.layer { position: absolute; inset: 0; transition: transform 300ms ease-out; }
+.layer-far { transform: translate3d(calc(var(--px) * -6px), calc(var(--py) * -6px), 0); }
+.layer-mid { transform: translate3d(calc(var(--px) * -14px), calc(var(--py) * -14px), 0); }
+.layer-near { transform: translate3d(calc(var(--px) * -28px), calc(var(--py) * -28px), 0); }
+.stars { position: absolute; inset: 0; will-change: transform; animation: star-drift 90s linear infinite alternate; }
+.stars-mid { animation-duration: 60s; }
+.stars-near { animation-duration: 40s; }
+.stars i { position: absolute; left: 0; top: 0; width: 1px; height: 1px; border-radius: 50%; }
+.stars-near i { width: 2px; height: 2px; }
+.stars-far i { opacity: .7; }
+.warp { position: absolute; left: 50%; top: 50%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax; opacity: 0; transform: scale(.1);
+  background: repeating-conic-gradient(from 0deg, rgba(244,241,255,.9) 0 .25deg, transparent .25deg 3deg);
+  -webkit-mask-image: radial-gradient(circle, transparent 8%, #000 30%, transparent 62%); mask-image: radial-gradient(circle, transparent 8%, #000 30%, transparent 62%); }
+.flash { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 50%, #fff, var(--cyan) 30%, var(--bg) 85%); }
+
+/* Portal */
+.portal-wrap { position: relative; width: min(70vw, 20rem); aspect-ratio: 1; flex: none; transform-origin: center; }
+.portal-glow { position: absolute; inset: -12%; border-radius: 50%; background: radial-gradient(circle, rgba(73,245,232,.35), rgba(139,92,246,.25) 45%, transparent 70%); animation: pulse 4s ease-in-out infinite; }
+.portal { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ring { transform-box: fill-box; transform-origin: center; animation: spin 40s linear infinite; }
 .ring-b { animation-duration: 28s; animation-direction: reverse; }
-.landing-copy { max-width: 32rem; }
-.landing h1 { font-size: clamp(1.5rem, 6vw, 2.5rem); margin: 0 0 .5rem; }
+.ring-c { animation-duration: 18s; }
+.core { transform-box: fill-box; transform-origin: center; animation: core-pulse 3s ease-in-out infinite; }
+.orbit { position: absolute; inset: 0; animation: spin 22s linear infinite; }
+.orbit-b { animation-duration: 31s; animation-direction: reverse; }
+.orbit-c { animation-duration: 46s; }
+.glyph, .ghost { position: absolute; left: 50%; top: -6%; }
+.glyph-card { width: 1.1rem; height: 1.5rem; margin-left: -.55rem; border: 2px solid var(--cyan); border-radius: .2rem; background: rgba(23,13,43,.85); box-shadow: 0 0 .75rem rgba(73,245,232,.6); }
+.glyph-card.alt { border-color: var(--orange); box-shadow: 0 0 .75rem rgba(255,117,24,.6); top: auto; bottom: -6%; }
+.ghost { width: 1.6rem; height: 1.6rem; margin-left: -.8rem; top: -12%; filter: drop-shadow(0 0 .5rem var(--violet)); }
+.orbit-c .ghost { top: auto; bottom: -10%; }
+
+.landing-copy { position: relative; max-width: 32rem; }
+.landing h1 { font-size: clamp(1.5rem, 6vw, 2.5rem); margin: 0 0 .5rem; text-shadow: 0 0 1.25rem rgba(139,92,246,.8); }
 .landing p { margin: 0 0 1.25rem; }
-.cta { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .5rem 1.5rem; font-weight: 700; letter-spacing: .08em; color: var(--bg); background: var(--cyan); border: 2px solid var(--cyan); border-radius: .375rem; text-decoration: none; }
+.cta { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .5rem 1.5rem; font-weight: 700; letter-spacing: .08em; color: var(--bg); background: var(--cyan); border: 2px solid var(--cyan); border-radius: .375rem; text-decoration: none; box-shadow: 0 0 1.25rem rgba(73,245,232,.55); animation: cta-glow 2.8s ease-in-out infinite; }
 .cta:hover { background: var(--text); border-color: var(--text); }
 :focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
-.landing-copy, .portal { transition: transform 1200ms ease-in, opacity 1200ms ease-in; }
-.portal-entering .portal { transform: scale(6); opacity: .9; }
-.portal-entering .landing-copy { opacity: 0; }
+
+/* Warp entry: stars streak toward the viewer, portal scales up, flash covers to the lab background */
+.landing-copy, .portal-wrap { transition: transform var(--enter-ms) cubic-bezier(.6,0,.9,.4), opacity var(--enter-ms) ease-in; }
+.warp-active .portal-wrap { transform: scale(7); opacity: .95; }
+.warp-active .landing-copy { opacity: 0; }
+.warp-active .layer { transition: transform var(--enter-ms) cubic-bezier(.6,0,.9,.4); }
+.warp-active .layer-far { transform: scale(2.2); }
+.warp-active .layer-mid { transform: scale(3.5); }
+.warp-active .layer-near { transform: scale(6); }
+.warp-active .stars { animation-play-state: paused; }
+.warp-active .warp { animation: warp-streak var(--enter-ms) cubic-bezier(.5,0,.9,.5) forwards; }
+.warp-active .flash { animation: flash var(--enter-ms) ease-in forwards; }
+
 @keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 50% { transform: scale(1.08); opacity: .75; } }
+@keyframes core-pulse { 50% { transform: scale(1.05); } }
+@keyframes cta-glow { 50% { box-shadow: 0 0 2rem rgba(73,245,232,.9); } }
+@keyframes star-drift { to { transform: translate3d(-2vw, -4vh, 0); } }
+@keyframes nebula-drift { to { transform: translate3d(6vw, 4vh, 0) scale(1.1); } }
+@keyframes warp-streak { 0% { opacity: 0; transform: scale(.1); } 30% { opacity: .9; } 100% { opacity: .5; transform: scale(1.4); } }
+@keyframes flash { 0%, 55% { opacity: 0; } 100% { opacity: 1; } }
+
 @media (prefers-reduced-motion: reduce) {
-  .ring { animation: none; }
-  .landing-copy, .portal { transition: none; }
+  .ring, .orbit, .core, .portal-glow, .stars, .nebula, .cta { animation: none; }
+  .landing-copy, .portal-wrap, .layer { transition: none; }
 }

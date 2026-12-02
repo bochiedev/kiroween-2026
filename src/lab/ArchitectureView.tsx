@@ -7,8 +7,8 @@ const FlowGraph = lazy(() => import('./FlowGraph'));
 /** Diagram (lazy) plus a text list. The list renders immediately and is the accessible source. */
 export function ArchitectureView({ state }: { state: SimState }) {
   return (
-    <section aria-labelledby="arch-h" className="panel">
-      <h2 id="arch-h">System</h2>
+    <section aria-labelledby="arch-h" className="panel diagram">
+      <h2 id="arch-h">The system</h2>
       <Suspense fallback={<p>Loading diagram…</p>}>
         <FlowGraph state={state} />
       </Suspense>
