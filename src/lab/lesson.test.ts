@@ -38,10 +38,24 @@ describe('lessonSteps', () => {
     expect(done(s)).toEqual([true, true, true, true, false]);
   });
 
-  it('completes the lesson only after the queued order is saved exactly once', () => {
+  it('does not complete the lesson until a duplicate is ignored', () => {
     const s = run(submit('order-1'), TICK, TICK, db(false), submit('order-2'), TICK, TICK, db(true), TICK, TICK, TICK, TICK);
+    expect(done(s)).toEqual([true, true, true, true, false]);
+    expect(lessonSteps(s)[4].action.id).toBe('resubmit');
+  });
+
+  it('completes the lesson after the queued order is saved and a duplicate is ignored', () => {
+    const s = run(submit('order-1'), TICK, TICK, db(false), submit('order-2'), TICK, TICK, db(true), TICK, TICK, TICK, TICK, submit('order-2'));
     expect(done(s)).toEqual([true, true, true, true, true]);
     expect(currentStepIndex(lessonSteps(s))).toBe(5);
+  });
+
+  it('offers a restore with a hint when the Database is down out of order', () => {
+    const s = run(db(false));
+    const step0 = lessonSteps(s)[0];
+    expect(step0.action.id).toBe('restore-database');
+    expect(step0.hint).toBeTruthy();
+    expect(lessonSteps(createState())[0].hint).toBeUndefined();
   });
 
   it('stays complete after a duplicate resubmit is suppressed', () => {
@@ -58,6 +72,7 @@ describe('lessonSteps', () => {
     expect(action(run(submit('order-1'), TICK, TICK, db(false)))).toBe('submit');
     expect(action(run(submit('order-1'), TICK, TICK, db(false), submit('order-2'), TICK, TICK))).toBe('restore-database');
     expect(action(run(submit('order-1'), TICK, TICK, db(false), submit('order-2'), TICK, TICK, db(true)))).toBe('tick');
+    expect(action(run(submit('order-1'), TICK, TICK, db(false), submit('order-2'), TICK, TICK, db(true), TICK, TICK, TICK, TICK))).toBe('resubmit');
   });
 });
 

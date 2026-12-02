@@ -30,12 +30,12 @@ test('full lesson by keyboard only: healthy, DB down, queued retry, restore, exa
   await expect(page.getByTestId('lesson-db-down')).toContainText('done');
 
   // 3. Submit and observe queued retry.
-  await openSection(page, 'Details and replay');
   await press(page, 'Send another order', 'Space');
   await press(page, 'Move time forward');
   await press(page, 'Move time forward');
   await expect(page.getByTestId('lesson-queued-retry')).toContainText('done');
   await expect(page.getByLabel('Queue contents')).toContainText('order-2');
+  await openSection(page, 'Details and replay');
   await expect(page.getByRole('list', { name: 'Event timeline' })).toContainText('order-2 could not be saved');
   await expect(page.getByRole('list', { name: 'Event timeline' })).toContainText('order-2 will retry');
 
@@ -50,7 +50,6 @@ test('full lesson by keyboard only: healthy, DB down, queued retry, restore, exa
     await press(page, 'Move time forward');
   }
   await expect(page.getByTestId('queue-empty')).toBeVisible();
-  await openSection(page, 'Manual controls');
   await press(page, 'Resubmit last order');
   await expect(page.getByRole('list', { name: 'Event timeline' })).toContainText('order-2 duplicate ignored, nothing saved twice');
   await expect(page.getByTestId('lesson-exactly-once')).toContainText('done');

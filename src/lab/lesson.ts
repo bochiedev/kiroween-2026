@@ -1,7 +1,7 @@
 import { lessonFacts } from '../simulation';
 import type { SimState } from '../simulation';
 
-export type LessonActionId = 'submit' | 'tick' | 'break-database' | 'restore-database';
+export type LessonActionId = 'submit' | 'tick' | 'break-database' | 'restore-database' | 'resubmit';
 
 export interface LessonAction {
   id: LessonActionId;
@@ -11,13 +11,14 @@ export interface LessonAction {
 export interface LessonStep {
   id: 'healthy' | 'db-down' | 'queued-retry' | 'restore' | 'exactly-once';
   title: string;
-  instruction: string;
   /** Plain-language what to do. */
   explain: string;
   /** Plain-language why it matters. */
   why: string;
   /** The one primary action for this step, chosen from the current simulator state. */
   action: LessonAction;
+  /** Shown when the simulator state does not match what this step expects. */
+  hint?: string;
   done: boolean;
 }
 
@@ -55,26 +56,30 @@ export function lessonSteps(state: SimState): LessonStep[] {
     restore &&
     facts.recovered &&
     facts.completedCount >= 2 &&
+    facts.duplicateSuppressedCount > 0 &&
     persistedEvents === facts.completedCount &&
     Object.keys(state.persisted).length === facts.completedCount;
 
   const waiting = facts.queueDepth > 0;
   const submit = (label: string): LessonAction => ({ id: waiting ? 'tick' : 'submit', label: waiting ? 'Move time forward' : label });
+  // Out-of-order manual actions: if the Database is down where this step expects it up, offer the restore.
+  const needsUp = facts.databaseDown;
+  const upAction: LessonAction = { id: 'restore-database', label: 'Restore the Database' };
+  const upHint = 'The Database is down, which this step does not expect. Restore it to continue.';
 
   return [
     {
       id: 'healthy',
       title: 'Run a healthy order',
-      instruction: 'Submit an order, then advance time until it completes.',
       explain: 'Send one order through the system and move time forward until it is saved.',
       why: 'This is the normal path: API, Queue, Worker, Database. Everything is up, so the order completes.',
-      action: submit('Send an order'),
+      action: needsUp ? upAction : submit('Send an order'),
+      hint: needsUp ? upHint : undefined,
       done: healthy,
     },
     {
       id: 'db-down',
       title: 'Take the Database down',
-      instruction: 'Use "Take Database down".',
       explain: 'Break the Database on purpose.',
       why: 'Real systems fail. Seeing the failure first shows what the rest of the system does about it.',
       action: { id: 'break-database', label: 'Break the Database' },
@@ -83,7 +88,6 @@ export function lessonSteps(state: SimState): LessonStep[] {
     {
       id: 'queued-retry',
       title: 'Submit and watch it queue and retry',
-      instruction: 'Submit another order and advance time. The save fails and the order waits in the queue.',
       explain: 'Send another order and move time forward. The save fails and the order waits in the Queue.',
       why: 'The Queue keeps the order safe and the Worker retries later, so the customer does not lose it.',
       action: submit('Send another order'),
@@ -92,7 +96,6 @@ export function lessonSteps(state: SimState): LessonStep[] {
     {
       id: 'restore',
       title: 'Restore the Database',
-      instruction: 'Use "Restore Database".',
       explain: 'Bring the Database back.',
       why: 'The waiting order can now be saved. Nothing had to be sent again.',
       action: { id: 'restore-database', label: 'Restore the Database' },
@@ -101,10 +104,10 @@ export function lessonSteps(state: SimState): LessonStep[] {
     {
       id: 'exactly-once',
       title: 'Confirm exactly-once completion',
-      instruction: 'Advance time until the queue is empty. Each order is saved once. Try "Resubmit last order" to see a duplicate ignored.',
-      explain: 'Move time forward until the Queue is empty. Each order is saved exactly once.',
-      why: 'Retries must not create duplicates. You can try Resubmit last order under Manual controls to see a duplicate ignored.',
-      action: { id: 'tick', label: 'Move time forward' },
+      explain: 'Move time forward until the Queue is empty, then resubmit the last order. It is ignored because it was already saved.',
+      why: 'Retries and repeats must not create duplicates. The system recognizes the order and saves nothing twice.',
+      action: needsUp ? upAction : waiting ? { id: 'tick', label: 'Move time forward' } : { id: 'resubmit', label: 'Resubmit last order' },
+      hint: needsUp ? upHint : undefined,
       done: exactlyOnce,
     },
   ];

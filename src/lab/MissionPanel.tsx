@@ -19,6 +19,7 @@ export function MissionPanel({ sim, disabled }: { sim: Simulation; disabled: boo
     tick: sim.tick,
     'break-database': () => sim.setComponent('database', false),
     'restore-database': () => sim.setComponent('database', true),
+    resubmit: sim.resubmitLast,
   };
   const recap = lessonRecap(state);
 
@@ -48,6 +49,7 @@ export function MissionPanel({ sim, disabled }: { sim: Simulation; disabled: boo
             <h3>{step.title}</h3>
             <p><strong>What to do:</strong> {step.explain}</p>
             <p><strong>Why it matters:</strong> {step.why}</p>
+            {step.hint && <p className="note" data-testid="step-hint">{step.hint}</p>}
             <div className="row">
               <button type="button" className="primary" disabled={disabled} onClick={run[step.action.id]}>
                 {step.action.label}
@@ -61,7 +63,9 @@ export function MissionPanel({ sim, disabled }: { sim: Simulation; disabled: boo
         ) : (
           <>
             <h3>Mission complete</h3>
-            <p>Every order was saved exactly once, even though the Database went down.</p>
+            <p>
+              {recap.ordersCompleted} orders were each saved once, and {recap.duplicatesIgnored} repeated {recap.duplicatesIgnored === 1 ? 'submission was' : 'submissions were'} ignored.
+            </p>
             <ul data-testid="recap" aria-label="Recap">
               <li>Orders completed: {recap.ordersCompleted}</li>
               <li>Retries scheduled: {recap.retriesScheduled}</li>

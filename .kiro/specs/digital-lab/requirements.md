@@ -22,6 +22,7 @@ A camera-free lab at `/lab?mode=digital` where a learner runs the full guided le
 
 ### R4. Guided lesson
 1. The lab SHALL present steps: run a healthy order, take the Database down, submit and observe queued retry, restore the Database, confirm exactly-once completion.
+   The final step SHALL complete only after a duplicate submission is ignored (`DUPLICATE_SUPPRESSED`), and its primary action becomes "Resubmit last order" once the Queue is empty. If the Database is down when a step expects it up, the card SHALL show a hint and a "Restore the Database" action.
 2. A step SHALL be marked done only when the matching lesson facts from the simulator are true.
 
 ### R5. Timeline and replay
